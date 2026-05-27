@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber Sentinel AI - Intelligence Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        body {
+            background: #0a0e27;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1d3a 50%, #0f1729 100%);
+            background-attachment: fixed;
+        }
+        
+        /* Animated gradient background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 50%, rgba(66, 153, 225, 0.15) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(159, 122, 234, 0.15) 0%, transparent 50%);
+            animation: gradientShift 10s ease infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        @keyframes gradientShift {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        /* Glassmorphism */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .nav-item {
+            transition: all 0.3s ease;
+        }
+        
+        .nav-item:hover {
+            background: rgba(102, 126, 234, 0.1);
+            border-left: 3px solid #667eea;
+        }
+        
+        .nav-item.active {
+            background: rgba(102, 126, 234, 0.2);
+            border-left: 3px solid #667eea;
+        }
+        
+        /* Section transitions */
+        .section {
+            display: none;
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        .section.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Loading spinner */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Stat card */
+        .stat-card {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+        }
+        
+        /* Gradient button */
+        .gradient-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .gradient-btn:hover {
+            box-shadow: 0 0 30px rgba(102, 126, 234, 0.6);
+            transform: scale(1.02);
+        }
+        
+        /* Input glow */
+        .input-field:focus {
+            border-color: rgba(102, 126, 234, 0.5);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1), 0 0 20px rgba(102, 126, 234, 0.2);
+        }
+        
+        /* Circular progress */
+        .circular-progress {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: conic-gradient(
+                from 0deg,
+                var(--progress-color) 0deg,
+                var(--progress-color) var(--progress-degree),
+                rgba(255, 255, 255, 0.05) var(--progress-degree)
+            );
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        
+        .circular-progress::before {
+            content: '';
+            position: absolute;
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            background: #1a1d3a;
+        }
+        
+        .progress-value {
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* Threat badges */
+        .threat-badge-high {
+            background: linear-gradient(135deg, #f56565 0%, #e53e3e 100%);
+            box-shadow: 0 0 20px rgba(245, 101, 101, 0.5);
+        }
+        
+        .threat-badge-medium {
+            background: linear-gradient(135deg, #f6ad55 0%, #ed8936 100%);
+            box-shadow: 0 0 20px rgba(246, 173, 85, 0.5);
+        }
+        
+        .threat-badge-low {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            box-shadow: 0 0 20px rgba(72, 187, 120, 0.5);
+        }
+        
+        /* Tag badge */
+        .tag-badge {
+            background: rgba(102, 126, 234, 0.1);
+            border: 1px solid rgba(102, 126, 234, 0.3);
+        }
+        
+        /* Highlight */
+        .highlight {
+            background: rgba(234, 179, 8, 0.2);
+            padding: 2px 4px;
+            border-radius: 2px;
+            color: #fbbf24;
+            font-weight: 600;
+        }
+        
+        /* Mobile menu */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+            
+            .sidebar.mobile-open {
+                transform: translateX(0);
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <div class="flex h-screen relative z-10">
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="sidebar w-64 fixed h-full overflow-y-auto">
+            <div class="p-6">
+                <!-- Logo -->
+                <div class="flex items-center mb-8">
+                    <svg class="w-10 h-10 mr-3" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 2L4 6V12C4 17 8 21 12 22C16 21 20 17 20 12V6L12 2Z" fill="url(#logo-gradient)" stroke="url(#logo-stroke)" stroke-width="1.5"/>
+                        <path d="M9 12L11 14L15 10" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                        <defs>
+                            <linearGradient id="logo-gradient" x1="4" y1="2" x2="20" y2="22">
+                                <stop offset="0%" style="stop-color:#667eea"/>
+                                <stop offset="100%" style="stop-color:#764ba2"/>
+                            </linearGradient>
+                            <linearGradient id="logo-stroke" x1="4" y1="2" x2="20" y2="22">
+                                <stop offset="0%" style="stop-color:#4299e1"/>
+                                <stop offset="100%" style="stop-color:#9f7aea"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                    <div>
+                        <h1 class="text-white font-bold text-lg">Cyber Sentinel</h1>
+                        <p class="text-gray-400 text-xs">AI Intelligence</p>
+                    </div>
+                </div>
+                
+                <!-- Navigation -->
+                <nav class="space-y-2">
+                    <a href="#" class="nav-item active flex items-center px-4 py-3 text-gray-300 rounded-lg" data-section="dashboard">
+                        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 16a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1H5a1 1 0 01-1-1v-3zM14 16a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1h-4a1 1 0 01-1-1v-3z"/>
+                        </svg>
+                        Dashboard
+                    </a>
+                    
+                    <a href="#" class="nav-item flex items-center px-4 py-3 text-gray-300 rounded-lg" data-section="analyze">
+                        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        Analyze Email
+                    </a>
+                    
+                    <a href="#" class="nav-item flex items-center px-4 py-3 text-gray-300 rounded-lg" data-section="threat-intel">
+                        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                        </svg>
+                        Threat Intelligence
+                    </a>
+                    
+                    <a href="#" class="nav-item flex items-center px-4 py-3 text-gray-300 rounded-lg" data-section="insights">
+                        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                        </svg>
+                        System Insights
+                    </a>
+                </nav>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 ml-64 overflow-y-auto">
+            <div class="p-8">
+                <!-- Dashboard Section -->
+                <section id="dashboard" class="section active">
+                    <div class="mb-8">
+                        <h2 class="text-3xl font-bold text-white mb-2">Dashboard Overview</h2>
+                        <p class="text-gray-400">Real-time threat detection statistics and analytics</p>
+                    </div>
+                    
+                    <!-- Stats Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="glass-card rounded-xl p-6 stat-card">
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <p class="text-gray-400 text-sm">Total Analyzed</p>
+                                    <h3 id="totalAnalyzed" class="text-3xl font-bold text-white">0</h3>
+                                </div>
+                                <div class="bg-blue-500 bg-opacity-20 p-3 rounded-lg">
+                                    <svg class="w-8 h-8 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="glass-card rounded-xl p-6 stat-card">
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <p class="text-gray-400 text-sm">High Threats</p>
+                                    <h3 id="highThreats" class="text-3xl font-bold text-red-400">0</h3>
+                                </div>
+                                <div class="bg-red-500 bg-opacity-20 p-3 rounded-lg">
+                                    <svg class="w-8 h-8 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="glass-card rounded-xl p-6 stat-card">
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <p class="text-gray-400 text-sm">Medium Threats</p>
+                                    <h3 id="mediumThreats" class="text-3xl font-bold text-yellow-400">0</h3>
+                                </div>
+                                <div class="bg-yellow-500 bg-opacity-20 p-3 rounded-lg">
+                                    <svg class="w-8 h-8 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="glass-card rounded-xl p-6 stat-card">
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <p class="text-gray-400 text-sm">Low Threats</p>
+                                    <h3 id="lowThreats" class="text-3xl font-bold text-green-400">0</h3>
+                                </div>
+                                <div class="bg-green-500 bg-opacity-20 p-3 rounded-lg">
+                                    <svg class="w-8 h-8 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Charts Row -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                        <div class="glass-card rounded-xl p-6">
+                            <h3 class="text-xl font-bold text-white mb-4">Threat Distribution</h3>
+                            <canvas id="threatChart"></canvas>
+                        </div>
+                        
+                        <div class="glass-card rounded-xl p-6">
+                            <h3 class="text-xl font-bold text-white mb-4">Threat Types</h3>
+                            <canvas id="threatTypeChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Recent Analysis -->
+                    <div class="glass-card rounded-xl p-6">
+                        <h3 class="text-xl font-bold text-white mb-4">Recent Analysis Logs</h3>
+                        <div id="recentLogs" class="space-y-3"></div>
+                    </div>
+                </section>
+
+                <!-- Analyze Email Section -->
+                <section id="analyze" class="section">
+                    <div class="mb-8">
+                        <h2 class="text-3xl font-bold text-white mb-2">Email Threat Analysis</h2>
+                        <p class="text-gray-400">Submit email for comprehensive threat detection</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Input Form -->
+                        <div class="glass-card rounded-xl p-6">
+                            <h3 class="text-xl font-bold text-white mb-4">Submit Email</h3>
+                            <form id="emailForm" class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-300 mb-2">Subject</label>
+                                    <input type="text" id="subject" class="input-field w-full px-4 py-3 bg-white bg-opacity-5 border border-gray-600 rounded-xl text-white placeholder-gray-500 outline-none transition-all duration-300" placeholder="Email subject..." required>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-300 mb-2">Body</label>
+                                    <textarea id="body" rows="8" class="input-field w-full px-4 py-3 bg-white bg-opacity-5 border border-gray-600 rounded-xl text-white placeholder-gray-500 outline-none transition-all duration-300 resize-none" placeholder="Email content..." required></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-300 mb-2">Sender Email (optional)</label>
+                                    <div class="relative">
+                                        <span class="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                                            </svg>
+                                        </span>
+                                        <input type="email" id="senderEmail" class="input-field w-full pl-12 pr-4 py-3 bg-white bg-opacity-5 border border-gray-600 rounded-xl text-white placeholder-gray-500 outline-none transition-all duration-300" placeholder="sender@example.com">
+                                    </div>
+                                </div>
+                                <button type="submit" id="analyzeBtn" class="gradient-btn w-full py-3 rounded-xl font-semibold text-white transition-all duration-300">
+                                    Analyze Email Threat
+                                </button>
+                            </form>
+                        </div>
+                        
+                        <!-- Results Panel -->
+                        <div id="resultsPanel" class="glass-card rounded-xl p-6">
+                            <div class="text-center text-gray-400 py-12">
+                                <svg class="w-16 h-16 mx-auto mb-4 opacity-20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                                </svg>
+                                <p class="text-lg font-medium">Analysis Results</p>
+                                <p class="text-sm mt-2">Submit email to view detailed threat analysis</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Threat Intelligence Section -->
+                <section id="threat-intel" class="section">
+                    <div class="mb-8">
+                        <h2 class="text-3xl font-bold text-white mb-2">Threat Intelligence</h2>
+                        <p class="text-gray-400">Detailed analysis modules and threat breakdown</p>
+                    </div>
+                    
+                    <div id="threatIntelContent" class="text-center text-gray-400 py-12">
+                        <p>Run an analysis first to view detailed threat intelligence</p>
+                    </div>
+                </section>
+
+                <!-- System Insights Section -->
+                <section id="insights" class="section">
+                    <div class="mb-8">
+                        <h2 class="text-3xl font-bold text-white mb-2">System Insights</h2>
+                        <p class="text-gray-400">ML model information and behavioral patterns</p>
+                    </div>
+                    
+                    <!-- ML Model Info -->
+                    <div class="glass-card rounded-xl p-6 mb-6">
+                        <h3 class="text-xl font-bold text-white mb-4">Adaptive Threat Classification</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <h4 class="text-gray-300 font-semibold mb-2">Model Architecture</h4>
+                                <p class="text-gray-400 text-sm mb-4">TF-IDF Vectorization + Logistic Regression Classifier</p>
+                                <ul class="space-y-2 text-gray-400 text-sm">
+                                    <li class="flex items-start">
+                                        <span class="text-blue-400 mr-2">•</span>
+                                        <span>TF-IDF extracts 100 most important features from email text</span>
+                                    </li>
+                                    <li class="flex items-start">
+                                        <span class="text-blue-400 mr-2">•</span>
+                                        <span>Logistic Regression classifies as fraud or legitimate</span>
+                                    </li>
+                                    <li class="flex items-start">
+                                        <span class="text-blue-400 mr-2">•</span>
+                                        <span>Trained on synthetic phishing and legitimate email dataset</span>
+                                    </li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h4 class="text-gray-300 font-semibold mb-2">Model Performance</h4>
+                                <div class="space-y-3">
+                                    <div class="bg-blue-500 bg-opacity-10 p-3 rounded-lg">
+                                        <div class="flex justify-between items-center">
+                                            <span class="text-gray-400 text-sm">Training Accuracy</span>
+                                            <span class="text-blue-400 font-bold">~95%</span>
+                                        </div>
+                                    </div>
+                                    <div class="bg-blue-500 bg-opacity-10 p-3 rounded-lg">
+                                        <div class="flex justify-between items-center">
+                                            <span class="text-gray-400 text-sm">Test Accuracy</span>
+                                            <span class="text-blue-400 font-bold">~90%</span>
+                                        </div>
+                                    </div>
+                                    <div class="bg-blue-500 bg-opacity-10 p-3 rounded-lg">
+                                        <div class="flex justify-between items-center">
+                                            <span class="text-gray-400 text-sm">Feature Count</span>
+                                            <span class="text-blue-400 font-bold">100</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Behavioral Patterns -->
+                    <div class="glass-card rounded-xl p-6">
+                        <h3 class="text-xl font-bold text-white mb-4">Behavioral Attack Pattern Indicator</h3>
+                        <div id="behavioralPatterns">
+                            <p class="text-gray-400 text-sm">Session-based pattern tracking will appear here</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+    
+    <script>
+        const API_URL = 'http://localhost:8000';
+        let currentAnalysisData = null;
+        let sessionPatterns = {
+            financial_count: 0,
+            authority_count: 0,
+            urgency_count: 0
+        };
+        
+        // Navigation
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                e.preventDefault();
+                const section = e.currentTarget.dataset.section;
+                showSection(section);
+                
+                // Update active nav
+                document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+                e.currentTarget.classList.add('active');
+            });
+        });
+        
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.getElementById(sectionId).classList.add('active');
+            
+            if (sectionId === 'dashboard') {
+                loadDashboardData();
+            }
+        }
+        
+        // Load Dashboard Data
+        async function loadDashboardData() {
+            try {
+                const response = await fetch(`${API_URL}/stats`);
+                const stats = await response.json();
+                
+                document.getElementById('totalAnalyzed').textContent = stats.total_analyzed;
+                document.getElementById('highThreats').textContent = stats.high_threat_count;
+                document.getElementById('mediumThreats').textContent = stats.medium_threat_count;
+                document.getElementById('lowThreats').textContent = stats.low_threat_count;
+                
+                // Update charts
+                updateCharts(stats);
+                
+                // Load recent logs
+                loadRecentLogs();
+            } catch (error) {
+                console.error('Failed to load stats:', error);
+            }
+        }
+        
+        // Charts
+        let threatChart = null;
+        let threatTypeChart = null;
+        
+        function updateCharts(stats) {
+            // Threat Distribution Chart
+            const threatCtx = document.getElementById('threatChart').getContext('2d');
+            if (threatChart) threatChart.destroy();
+            
+            threatChart = new Chart(threatCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['High', 'Medium', 'Low'],
+                    datasets: [{
+                        data: [stats.high_threat_count, stats.medium_threat_count, stats.low_threat_count],
+                        backgroundColor: ['#f56565', '#f6ad55', '#48bb78'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#9ca3af' }
+                        }
+                    }
+                }
+            });
+            
+            // Threat Types Chart
+            const typeCtx = document.getElementById('threatTypeChart').getContext('2d');
+            if (threatTypeChart) threatTypeChart.destroy();
+            
+            const threatTypes = stats.threat_types || {};
+            const labels = Object.keys(threatTypes);
+            const data = Object.values(threatTypes);
+            
+            threatTypeChart = new Chart(typeCtx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Count',
+                        data: data,
+                        backgroundColor: '#667eea',
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: '#9ca3af' },
+                            grid: { color: 'rgba(255,255,255,0.05)' }
+                        },
+                        x: {
+                            ticks: { color: '#9ca3af' },
+                            grid: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+        
+        // Load Recent Logs
+        async function loadRecentLogs() {
+            try {
+                const response = await fetch(`${API_URL}/history`);
+                const data = await response.json();
+                const logs = data.history || [];
+                
+                const logsContainer = document.getElementById('recentLogs');
+                logsContainer.innerHTML = '';
+                
+                if (logs.length === 0) {
+                    logsContainer.innerHTML = '<p class="text-gray-400 text-sm">No analysis history yet</p>';
+                    return;
+                }
+                
+                logs.slice(-10).reverse().forEach(log => {
+                    const badgeClass = log.threat_level === 'High' ? 'threat-badge-high' : 
+                                      log.threat_level === 'Medium' ? 'threat-badge-medium' : 
+                                      'threat-badge-low';
+                    
+                    const logHtml = `
+                        <div class="glass-card rounded-lg p-4 flex items-center justify-between">
+                            <div class="flex-1">
+                                <p class="text-white font-medium">${log.subject}</p>
+                                <p class="text-gray-400 text-sm">${log.analysis_id} • ${new Date(log.timestamp).toLocaleString()}</p>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <span class="text-white font-bold">${(log.risk_score * 100).toFixed(0)}%</span>
+                                <span class="px-3 py-1 rounded-full text-xs font-bold text-white ${badgeClass}">${log.threat_level}</span>
+                            </div>
+                        </div>
+                    `;
+                    logsContainer.innerHTML += logHtml;
+                });
+            } catch (error) {
+                console.error('Failed to load logs:', error);
+            }
+        }
+        
+        // Email Analysis Form
+        document.getElementById('emailForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const subject = document.getElementById('subject').value;
+            const body = document.getElementById('body').value;
+            const senderEmail = document.getElementById('senderEmail').value;
+            
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            const originalText = analyzeBtn.textContent;
+            analyzeBtn.innerHTML = '<span class="loading"></span> Analyzing...';
+            analyzeBtn.disabled = true;
+            
+            try {
+                const response = await fetch(`${API_URL}/analyze-email`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ subject, body, sender_email: senderEmail })
+                });
+                
+                if (!response.ok) throw new Error('Analysis failed');
+                
+                currentAnalysisData = await response.json();
+                displayResults(currentAnalysisData, body);
+                updateSessionPatterns(currentAnalysisData);
+                
+            } catch (error) {
+                alert('Analysis failed: ' + error.message);
+            } finally {
+                analyzeBtn.textContent = originalText;
+                analyzeBtn.disabled = false;
+            }
+        });
+        
+        function displayResults(data, originalBody) {
+            const resultsPanel = document.getElementById('resultsPanel');
+            
+            const riskPercent = (data.risk_score * 100).toFixed(1);
+            let progressColor = data.threat_level === 'High' ? '#f56565' : 
+                               data.threat_level === 'Medium' ? '#f6ad55' : '#48bb78';
+            let badgeClass = data.threat_level === 'High' ? 'threat-badge-high' : 
+                            data.threat_level === 'Medium' ? 'threat-badge-medium' : 
+                            'threat-badge-low';
+            
+            resultsPanel.innerHTML = `
+                <h3 class="text-xl font-bold text-white mb-4">Analysis Complete</h3>
+                
+                <!-- Risk Score Gauge -->
+                <div class="text-center mb-6">
+                    <div class="circular-progress mx-auto mb-3" style="--progress-color: ${progressColor}; --progress-degree: ${data.risk_score * 360}deg;">
+                        <div class="progress-value text-center">
+                            <div class="text-3xl font-bold text-white">${riskPercent}%</div>
+                            <div class="text-xs text-gray-400 mt-1">RISK</div>
+                        </div>
+                    </div>
+                    <span class="px-4 py-2 rounded-full text-sm font-bold text-white ${badgeClass}">${data.threat_level.toUpperCase()}</span>
+                </div>
+                
+                <!-- Quick Stats -->
+                <div class="space-y-3 mb-4">
+                    <div class="glass-card rounded-lg p-3 border border-blue-400 border-opacity-20">
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-400 text-sm">ML Probability</span>
+                            <span class="text-blue-400 font-bold">${(data.ml_probability * 100).toFixed(1)}%</span>
+                        </div>
+                    </div>
+                    <div class="glass-card rounded-lg p-3 border border-purple-400 border-opacity-20">
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-400 text-sm">Threat Type</span>
+                            <span class="text-purple-400 font-semibold text-sm">${data.threat_type}</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <button onclick="showDetailedIntel()" class="w-full px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition">
+                    View Detailed Intelligence →
+                </button>
+            `;
+        }
+        
+        function showDetailedIntel() {
+            if (!currentAnalysisData) return;
+            
+            showSection('threat-intel');
+            document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+            document.querySelector('[data-section="threat-intel"]').classList.add('active');
+            
+            displayDetailedIntelligence(currentAnalysisData);
+        }
+        
+        function displayDetailedIntelligence(data) {
+            const container = document.getElementById('threatIntelContent');
+            
+            const triggersHtml = data.psychological_triggers.map(t => 
+                `<div class="tag-badge px-3 py-2 rounded-lg text-gray-200 text-sm">${t}</div>`
+            ).join('');
+            
+            const urlsHtml = data.urls_found && data.urls_found.length > 0 
+                ? data.urls_found.map(url => `<div class="text-gray-300 text-sm break-all">${url}</div>`).join('')
+                : '<div class="text-gray-400 text-sm">No URLs detected</div>';
+            
+            const domainRiskHtml = data.domain_risk && data.domain_risk.status === 'suspicious'
+                ? `<div class="bg-red-500 bg-opacity-10 border border-red-500 border-opacity-30 rounded-lg p-3">
+                    <p class="text-red-400 font-semibold mb-2">⚠️ Suspicious Domain Detected</p>
+                    ${data.domain_risk.indicators.map(i => `<p class="text-gray-400 text-sm">• ${i}</p>`).join('')}
+                    <p class="text-gray-500 text-xs mt-2">${data.domain_risk.note}</p>
+                   </div>`
+                : `<div class="bg-green-500 bg-opacity-10 border border-green-500 border-opacity-30 rounded-lg p-3">
+                    <p class="text-green-400 font-semibold">✓ ${data.domain_risk ? data.domain_risk.message : 'No URLs to analyze'}</p>
+                   </div>`;
+            
+            container.innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Module 1: ML Classification -->
+                    <div class="glass-card rounded-xl p-6">
+                        <h3 class="text-xl font-bold text-white mb-4">Adaptive Threat Classification</h3>
+                        <div class="space-y-4">
+                            <div class="bg-blue-500 bg-opacity-10 p-4 rounded-lg">
+                                <p class="text-gray-400 text-sm mb-1">Fraud Probability</p>
+                                <p class="text-3xl font-bold text-blue-400">${(data.ml_probability * 100).toFixed(1)}%</p>
+                            </div>
+                            <div class="bg-purple-500 bg-opacity-10 p-4 rounded-lg">
+                                <p class="text-gray-400 text-sm mb-1">Classification</p>
+                                <p class="text-lg font-bold text-purple-400">${data.threat_level} Risk</p>
+                            </div>
+                            <div class="text-gray-400 text-sm">
+                                <p class="font-semibold mb-2">Model Explanation:</p>
+                                <p>TF-IDF vectorizer extracts text features, then Logistic Regression classifier determines fraud probability based on learned patterns.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Module 2: Psychological Analysis -->
+                    <div class="glass-card rounded-xl p-6">
+                        <h3 class="text-xl font-bold text-white mb-4">Psychological Manipulation Analysis</h3>
+                        <div class="space-y-3">
+                            <p class="text-gray-400 text-sm font-semibold">Detected Triggers:</p>
+                            <div class="flex flex-wrap gap-2">${triggersHtml}</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Module 3: Risk Scoring -->
+                    <div class="glass-card rounded-xl p-6">
+                        <h3 class="text-xl font-bold text-white mb-4">Context-Aware Risk Scoring</h3>
+                        <div class="space-y-3 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Base ML Score (70%):</span>
+                                <span class="text-white font-semibold">${(data.ml_probability * 0.7).toFixed(3)}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Trigger Score (30%):</span>
+                                <span class="text-white font-semibold">~${(data.risk_score - data.ml_probability * 0.7).toFixed(3)}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">Contextual Boost:</span>
+                                <span class="text-yellow-400 font-semibold">Applied</span>
+                            </div>
+                            <div class="border-t border-gray-600 pt-2 mt-2 flex justify-between">
+                                <span class="text-gray-300 font-bold">Final Risk Score:</span>
+                                <span class="text-white font-bold text-lg">${data.risk_score.toFixed(4)}</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Module 4: Domain Scanner -->
+                    <div class="glass-card rounded-xl p-6">
+                        <h3 class="text-xl font-bold text-white mb-4">Domain & URL Risk Scanner</h3>
+                        <div class="space-y-3">
+                            <p class="text-gray-400 text-sm font-semibold">URLs Found:</p>
+                            <div class="bg-gray-800 bg-opacity-30 p-3 rounded-lg space-y-2">${urlsHtml}</div>
+                            <div class="mt-3">${domainRiskHtml}</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Module 5: Sender Intelligence -->
+                    <div class="glass-card rounded-xl p-6">
+                        <h3 class="text-xl font-bold text-white mb-4">🔍 Sender Intelligence & Identity Risk</h3>
+                        <div class="space-y-4">
+                            <div class="bg-gray-800 bg-opacity-30 p-3 rounded-lg">
+                                <p class="text-gray-400 text-xs mb-1">Sender Domain</p>
+                                <p class="text-white font-mono text-sm">${data.sender_domain || 'Not provided'}</p>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-sm mb-2">
+                                    <span class="text-gray-400">Sender Risk Score</span>
+                                    <span class="text-white font-bold">${(data.sender_risk_score * 100).toFixed(0)}%</span>
+                                </div>
+                                <div class="w-full bg-gray-700 rounded-full h-2 overflow-hidden">
+                                    <div class="h-full ${data.sender_risk_score >= 0.6 ? 'bg-red-500' : data.sender_risk_score >= 0.3 ? 'bg-yellow-500' : 'bg-green-500'}" style="width: ${(data.sender_risk_score * 100).toFixed(0)}%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <p class="text-gray-400 text-sm font-semibold mb-2">Risk Flags:</p>
+                                <div class="space-y-2">
+                                    ${data.sender_flags && data.sender_flags.length > 0 
+                                        ? data.sender_flags.map(flag => {
+                                            const isHigh = flag.includes('⚠️') || flag.toLowerCase().includes('impersonation');
+                                            const bgClass = isHigh ? 'bg-red-500 bg-opacity-10 border-red-500' : 'bg-blue-500 bg-opacity-10 border-blue-500';
+                                            const textClass = isHigh ? 'text-red-400' : 'text-blue-400';
+                                            return `<div class="${bgClass} border border-opacity-30 rounded-lg p-2">
+                                                <p class="${textClass} text-xs">${flag}</p>
+                                            </div>`;
+                                        }).join('')
+                                        : '<div class="text-gray-400 text-xs">No sender provided for analysis</div>'
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Module 6: Risk Explanation -->
+                    <div class="glass-card rounded-xl p-6 lg:col-span-2">
+                        <h3 class="text-xl font-bold text-white mb-4">⚠️ Why This Email Is Dangerous</h3>
+                        <div class="bg-gradient-to-r from-red-500 from-opacity-10 to-purple-500 to-opacity-10 border border-red-500 border-opacity-30 rounded-lg p-4">
+                            <p class="text-gray-200 leading-relaxed">${data.risk_explanation || 'Risk explanation not available.'}</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Recommended Action -->
+                <div class="glass-card rounded-xl p-6 mt-6 border-2 border-purple-500 border-opacity-40">
+                    <h3 class="text-xl font-bold text-white mb-3">Recommended Action</h3>
+                    <p class="text-lg text-gray-200">${data.recommended_action}</p>
+                </div>
+            `;
+        }
+        
+        function updateSessionPatterns(data) {
+            data.psychological_triggers.forEach(trigger => {
+                if (trigger.toLowerCase().includes('financial')) sessionPatterns.financial_count++;
+                if (trigger.toLowerCase().includes('authority')) sessionPatterns.authority_count++;
+                if (trigger.toLowerCase().includes('urgency')) sessionPatterns.urgency_count++;
+            });
+            
+            const patternsDiv = document.getElementById('behavioralPatterns');
+            let patternAlerts = [];
+            
+            if (sessionPatterns.financial_count >= 2) {
+                patternAlerts.push(`⚠️ Pattern Alert: ${sessionPatterns.financial_count} emails with financial keywords detected in this session`);
+            }
+            if (sessionPatterns.authority_count >= 2) {
+                patternAlerts.push(`⚠️ Pattern Alert: ${sessionPatterns.authority_count} emails with authority impersonation detected`);
+            }
+            
+            if (patternAlerts.length > 0) {
+                patternsDiv.innerHTML = patternAlerts.map(alert => 
+                    `<div class="bg-yellow-500 bg-opacity-10 border border-yellow-500 border-opacity-30 rounded-lg p-4 mb-3">
+                        <p class="text-yellow-400 font-semibold">${alert}</p>
+                    </div>`
+                ).join('');
+            } else {
+                patternsDiv.innerHTML = `
+                    <div class="text-gray-400 text-sm">
+                        <p>Session Stats:</p>
+                        <p class="mt-2">• Financial triggers: ${sessionPatterns.financial_count}</p>
+                        <p>• Authority triggers: ${sessionPatterns.authority_count}</p>
+                        <p>• Urgency triggers: ${sessionPatterns.urgency_count}</p>
+                    </div>
+                `;
+            }
+        }
+        
+        // Initial load
+        loadDashboardData();
+    </script>
+</body>
+</html>
